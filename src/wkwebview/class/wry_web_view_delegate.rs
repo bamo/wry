@@ -13,6 +13,8 @@ use objc2::{
 use objc2_foundation::{MainThreadMarker, NSObjectProtocol, NSString, ns_string};
 use objc2_web_kit::{WKScriptMessage, WKScriptMessageHandler, WKUserContentController};
 
+use crate::wkwebview::utf8_cstr;
+
 pub const IPC_MESSAGE_HANDLER_NAME: &str = "ipc";
 
 pub struct WryWebViewDelegateIvars {
@@ -44,17 +46,15 @@ define_class!(
         let ipc_handler = &this.ivars().ipc_handler;
         let body = msg.body();
         if let Ok(body) = body.downcast::<NSString>() {
-          let js_utf8 = body.UTF8String();
-
           let frame_info = msg.frameInfo();
           let request = frame_info.request();
           let url = request.URL().unwrap();
           let absolute_url = url.absoluteString().unwrap();
-          let url_utf8 = absolute_url.UTF8String();
 
-          if let (Ok(url), Ok(js)) = (
-            CStr::from_ptr(url_utf8).to_str(),
-            CStr::from_ptr(js_utf8).to_str(),
+          // A message holding an unpaired surrogate has no UTF-8 form.
+          if let (Some(Ok(url)), Some(Ok(js))) = (
+            utf8_cstr(&absolute_url).map(CStr::to_str),
+            utf8_cstr(&body).map(CStr::to_str),
           ) {
             if let Ok(r) = Request::builder().uri(url).body(js.to_string()) {
               ipc_handler(r);

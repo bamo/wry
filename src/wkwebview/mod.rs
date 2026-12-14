@@ -1609,3 +1609,48 @@ unsafe fn wait_for_blocking_operation<T>(rx: std::sync::mpsc::Receiver<T>) -> Re
     rl.acceptInputForMode_beforeDate(mode, &limit_date);
   }
 }
+
+/// Returns the UTF-8 form of an `NSString`, or `None` when it has none.
+///
+/// `UTF8String` returns null for a string that cannot be encoded as UTF-8, such as a
+/// JavaScript string or a file name holding an unpaired surrogate.
+///
+/// # Safety
+///
+/// The returned `CStr` must not be used after the current autorelease pool is drained.
+pub(crate) unsafe fn utf8_cstr(string: &NSString) -> Option<&std::ffi::CStr> {
+  let utf8 = string.UTF8String();
+  if utf8.is_null() {
+    None
+  } else {
+    Some(unsafe { std::ffi::CStr::from_ptr(utf8) })
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use std::ffi::CStr;
+
+  use objc2::{ClassType, msg_send, rc::Retained};
+  use objc2_foundation::NSString;
+
+  use super::utf8_cstr;
+
+  #[test]
+  #[cfg_attr(miri, ignore)]
+  fn utf8_cstr_returns_none_without_utf8_form() {
+    let valid = NSString::from_str("wry");
+    assert_eq!(
+      unsafe { utf8_cstr(&valid) }.map(CStr::to_str),
+      Some(Ok("wry"))
+    );
+
+    // "a", an unpaired high surrogate, "b"
+    let units: [u16; 3] = [0x61, 0xD800, 0x62];
+    let unpaired: Retained<NSString> = unsafe {
+      msg_send![NSString::class(), stringWithCharacters: units.as_ptr(), length: units.len()]
+    };
+    assert_eq!(unpaired.length(), 3);
+    assert!(unsafe { utf8_cstr(&unpaired) }.is_none());
+  }
+}

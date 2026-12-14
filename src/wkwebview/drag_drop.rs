@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-License-Identifier: MIT
 
-use std::{ffi::CStr, path::PathBuf};
+use std::path::PathBuf;
 
 use objc2::{
   ClassType, DeclaredClass,
@@ -15,7 +15,7 @@ use objc2_foundation::{NSArray, NSRect, NSString, NSURL};
 
 use crate::DragDropEvent;
 
-use super::WryWebView;
+use super::{WryWebView, utf8_cstr};
 
 pub(crate) unsafe fn collect_paths(drag_info: &ProtocolObject<dyn NSDraggingInfo>) -> Vec<PathBuf> {
   unsafe {
@@ -35,9 +35,11 @@ pub(crate) unsafe fn collect_paths(drag_info: &ProtocolObject<dyn NSDraggingInfo
           }
           // `filePathURL` resolves file reference URLs (`file:///.file/id=...`)
           // to file path URLs, and returns `None` when resolution fails.
-          if let Some(path) = url.filePathURL().and_then(|url| url.path()) {
-            let path = CStr::from_ptr(path.UTF8String()).to_string_lossy();
-            drag_drop_paths.push(PathBuf::from(path.into_owned()));
+          // A path with no UTF-8 form is skipped.
+          if let Some(path) = url.filePathURL().and_then(|url| url.path())
+            && let Some(path) = utf8_cstr(&path)
+          {
+            drag_drop_paths.push(PathBuf::from(path.to_string_lossy().into_owned()));
           }
         }
       }
@@ -53,9 +55,10 @@ pub(crate) unsafe fn collect_paths(drag_info: &ProtocolObject<dyn NSDraggingInfo
         if let Some(paths) = pb.propertyListForType(NSFilenamesPboardType) {
           if let Ok(paths) = paths.downcast::<NSArray>() {
             for path in paths {
-              if let Ok(path) = path.downcast::<NSString>() {
-                let path = CStr::from_ptr(path.UTF8String()).to_string_lossy();
-                drag_drop_paths.push(PathBuf::from(path.into_owned()));
+              if let Ok(path) = path.downcast::<NSString>()
+                && let Some(path) = utf8_cstr(&path)
+              {
+                drag_drop_paths.push(PathBuf::from(path.to_string_lossy().into_owned()));
               }
             }
           }
