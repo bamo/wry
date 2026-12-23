@@ -380,6 +380,10 @@ impl InnerWebView {
       let _preference = config.preferences();
       let _yes = NSNumber::numberWithBool(true);
 
+      if let Some(allow) = pl_attrs.javascript_can_open_windows_automatically {
+        _preference.setJavaScriptCanOpenWindowsAutomatically(allow);
+      }
+
       #[cfg(target_os = "ios")]
       {
         // <https://developer.apple.com/documentation/webkit/wkwebviewconfiguration/limitsnavigationstoappbounddomains>

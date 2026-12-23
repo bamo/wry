@@ -1590,6 +1590,7 @@ pub(crate) struct PlatformSpecificWebViewAttributes {
   data_store_identifier: Option<[u8; 16]>,
   traffic_light_inset: Option<dpi::Position>,
   allow_link_preview: bool,
+  javascript_can_open_windows_automatically: Option<bool>,
   on_web_content_process_terminate_handler: Option<Box<dyn Fn()>>,
   #[cfg(target_os = "ios")]
   input_accessory_view_builder: Option<Box<InputAccessoryViewBuilder>>,
@@ -1607,6 +1608,7 @@ impl Default for PlatformSpecificWebViewAttributes {
       traffic_light_inset: None,
       // platform default for this is true
       allow_link_preview: true,
+      javascript_can_open_windows_automatically: None,
       on_web_content_process_terminate_handler: None,
       #[cfg(target_os = "ios")]
       input_accessory_view_builder: None,
@@ -1639,6 +1641,12 @@ pub trait WebViewBuilderExtDarwin {
   ///
   /// See https://developer.apple.com/documentation/webkit/wkwebview/allowslinkpreview
   fn with_allow_link_preview(self, allow_link_preview: bool) -> Self;
+  /// Whether JavaScript can open windows without user interaction. Available on macOS and iOS only.
+  ///
+  /// When unset, WebKit's platform default applies (true on macOS, false on iOS).
+  ///
+  /// See https://developer.apple.com/documentation/webkit/wkpreferences/javascriptcanopenwindowsautomatically
+  fn with_javascript_can_open_windows_automatically(self, allow: bool) -> Self;
   /// Set a handler closure to respond to web content process termination. Available on macOS and iOS only.
   fn with_on_web_content_process_terminate_handler(self, handler: impl Fn() + 'static) -> Self;
 }
@@ -1657,6 +1665,13 @@ impl WebViewBuilderExtDarwin for WebViewBuilder<'_> {
 
   fn with_allow_link_preview(mut self, allow_link_preview: bool) -> Self {
     self.platform_specific.allow_link_preview = allow_link_preview;
+    self
+  }
+
+  fn with_javascript_can_open_windows_automatically(mut self, allow: bool) -> Self {
+    self
+      .platform_specific
+      .javascript_can_open_windows_automatically = Some(allow);
     self
   }
 
