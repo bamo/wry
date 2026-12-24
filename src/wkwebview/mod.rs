@@ -449,7 +449,10 @@ impl InnerWebView {
         config.setValue_forKey(Some(&no), ns_string!("drawsBackground"));
       }
 
-      if (cfg!(target_os = "macos") && (version.0 > 12 || (version.0 == 12 && version.1 >= 3)))
+      if !pl_attrs.element_fullscreen_enabled {
+        // Leave WebKit's default, which is off.
+      } else if (cfg!(target_os = "macos")
+        && (version.0 > 12 || (version.0 == 12 && version.1 >= 3)))
         || (cfg!(target_os = "ios") && (version.0 > 15 || (version.0 == 15 && version.1 >= 4)))
       {
         // NOTE: Public API alternative for private config fullScreenEnabled (see below)
