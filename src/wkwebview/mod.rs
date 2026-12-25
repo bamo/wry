@@ -419,9 +419,19 @@ impl InnerWebView {
       // NOTE: Private API on macOS — `allowsPictureInPictureMediaPlayback` is a private KVC key on WKPreferences.
       // On iOS it's public <https://developer.apple.com/documentation/webkit/wkwebviewconfiguration/allowspictureinpicturemediaplayback>
       _preference.setValue_forKey(
-        Some(&_yes),
+        Some(&NSNumber::numberWithBool(
+          pl_attrs.picture_in_picture_enabled,
+        )),
         ns_string!("allowsPictureInPictureMediaPlayback"),
       );
+
+      if !pl_attrs.screen_capture_enabled {
+        // NOTE: Private API — `screenCaptureEnabled` is a private KVC key on WKPreferences.
+        _preference.setValue_forKey(
+          Some(&NSNumber::numberWithBool(false)),
+          ns_string!("screenCaptureEnabled"),
+        );
+      }
 
       if attributes.javascript_disabled {
         // <https://developer.apple.com/documentation/webkit/wkwebviewconfiguration/defaultwebpagepreferences>

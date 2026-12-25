@@ -1592,6 +1592,8 @@ pub(crate) struct PlatformSpecificWebViewAttributes {
   allow_link_preview: bool,
   javascript_can_open_windows_automatically: Option<bool>,
   element_fullscreen_enabled: bool,
+  picture_in_picture_enabled: bool,
+  screen_capture_enabled: bool,
   on_web_content_process_terminate_handler: Option<Box<dyn Fn()>>,
   #[cfg(target_os = "ios")]
   input_accessory_view_builder: Option<Box<InputAccessoryViewBuilder>>,
@@ -1612,6 +1614,10 @@ impl Default for PlatformSpecificWebViewAttributes {
       javascript_can_open_windows_automatically: None,
       // wry has always turned element full screen on
       element_fullscreen_enabled: true,
+      // wry has always turned picture in picture on
+      picture_in_picture_enabled: true,
+      // platform default for this is true
+      screen_capture_enabled: true,
       on_web_content_process_terminate_handler: None,
       #[cfg(target_os = "ios")]
       input_accessory_view_builder: None,
@@ -1656,6 +1662,16 @@ pub trait WebViewBuilderExtDarwin {
   ///
   /// See https://developer.apple.com/documentation/webkit/wkpreferences/iselementfullscreenenabled
   fn with_element_fullscreen_enabled(self, enabled: bool) -> Self;
+  /// Whether video can play in picture in picture. Available on macOS and iOS only.
+  ///
+  /// Default is true. When false, wry turns WebKit's private
+  /// `allowsPictureInPictureMediaPlayback` preference off.
+  fn with_picture_in_picture_enabled(self, enabled: bool) -> Self;
+  /// Whether pages can capture the screen with `getDisplayMedia`. Available on macOS and iOS only.
+  ///
+  /// Default is true. When false, wry turns WebKit's private `screenCaptureEnabled`
+  /// preference off.
+  fn with_screen_capture_enabled(self, enabled: bool) -> Self;
   /// Set a handler closure to respond to web content process termination. Available on macOS and iOS only.
   fn with_on_web_content_process_terminate_handler(self, handler: impl Fn() + 'static) -> Self;
 }
@@ -1686,6 +1702,16 @@ impl WebViewBuilderExtDarwin for WebViewBuilder<'_> {
 
   fn with_element_fullscreen_enabled(mut self, enabled: bool) -> Self {
     self.platform_specific.element_fullscreen_enabled = enabled;
+    self
+  }
+
+  fn with_picture_in_picture_enabled(mut self, enabled: bool) -> Self {
+    self.platform_specific.picture_in_picture_enabled = enabled;
+    self
+  }
+
+  fn with_screen_capture_enabled(mut self, enabled: bool) -> Self {
+    self.platform_specific.screen_capture_enabled = enabled;
     self
   }
 
